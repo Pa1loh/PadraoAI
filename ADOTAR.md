@@ -15,7 +15,7 @@ stack e comando de build/teste · onde roda em produção e como faz deploy · h
 ## 2. Enforcement (o que torna as regras reais)
 Escolher o que cabe na stack, a partir de `templates/`:
 - pre-commit: gitleaks + format · pre-push: testes unitários
-- hooks do agente (`.claude/settings.json`): `bloqueia-segredos.sh` (`Read|Edit|Write` em `.env*`, `*.pem`, `*.key`, `*.session`, chaves SSH); `bloqueia-comandos.sh` (`--no-verify`, `push --force`, push direto em `master`/`main`, `gh pr merge`, `ssh` fora de `infra|deploy`); `valida-issue.sh`; `PostToolUse` leve só para format/lint por arquivo
+- hooks do agente (`.claude/settings.json`): `bloqueia-segredos.sh` (`Read|Edit|Write` em `.env*`, `*.pem`, `*.key`, `*.session`, chaves SSH; libera `*.example`/`*.exemplo`); `bloqueia-comandos.sh` (`--no-verify`, `push --force` salvo `--force-with-lease` em `feature/`, push direto em `master`/`main`, `gh pr merge`, `ssh` fora de `infra|deploy`); `valida-issue.sh`; comandos registrados como `"$CLAUDE_PROJECT_DIR"/.claude/hooks/...` para valer mesmo depois de `cd`; `PostToolUse` leve só para format/lint por arquivo
 - CI: build + teste + gitleaks + `lint-contexto` + cache de build
 - PR template (issue #, teste de regressão, evidência) e issue template de bug
 

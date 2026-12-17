@@ -24,12 +24,12 @@ Base: consenso da indústria (Anthropic Context Engineering/Hooks, OpenAI Codex/
 
 7. **Suíte completa verde antes de produção** (unit + integração + E2E). Deploy só com CI verde **no SHA exato**; healthcheck pós-deploy; branch vermelha é prioridade zero.
 8. **Fluxo rápido: só `master`/`main`, branch `feature/`, PR pequeno e merge humano.**
-   Não existe `develop` nem `release`. Toda mudança nasce em `feature/<N>-<nome>` (com issue) ou `feature/<nome>` (sem issue), com PR pequeno para a branch padrão e revisão adversarial em contexto limpo (só correção/requisito). Nunca `--no-verify`, nunca `push --force`, nunca push direto em `master`/`main`, e merge é sempre humano.
+   Não existe `develop` nem `release`. Toda mudança nasce em `feature/<N>-<nome>` (com issue) ou `feature/<nome>` (sem issue), com PR pequeno para a branch padrão e revisão adversarial em contexto limpo (só correção/requisito). Nunca `--no-verify`, nunca `push --force` (só `--force-with-lease` na própria `feature/` após rebase), nunca push direto em `master`/`main`, e merge é sempre humano.
 
 ## Automação
 
 9. **Regra que o agente ignora vira hook/CI/analyzer.** Hook = determinístico (`exit 2` bloqueia); `AGENTS.md`/`CLAUDE.md` = advisory.
-   Imposição: `bloqueia-comandos.sh` barra `ssh`/cluster fora de `infra|deploy`, `--no-verify`, `push --force`, push direto em `master`/`main` e `gh pr merge` para **todos** os papéis; `valida-issue.sh` barra issue incompleta.
+   Imposição: `bloqueia-comandos.sh` barra `ssh`/cluster fora de `infra|deploy`, `--no-verify`, `push --force` (libera só `--force-with-lease` em `feature/`), push direto em `master`/`main` (inclusive `+ref`, `--delete` e push sem refspec estando nela) e `gh pr merge` para **todos** os papéis; `valida-issue.sh` barra issue incompleta.
 
 ## Tokens e contexto
 

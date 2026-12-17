@@ -110,8 +110,8 @@ test('init não sobrescreve papel já customizado no projeto', () => {
 });
 
 const hook = join(raiz, 'templates/.claude/hooks/bloqueia-comandos.sh');
-const roda = (command, agent_type) =>
-  spawnSync('bash', [hook], { input: JSON.stringify({ tool_input: { command }, ...(agent_type && { agent_type }) }) }).status;
+const roda = (command, agent_type, cwd) =>
+  spawnSync('bash', [hook], { input: JSON.stringify({ tool_input: { command }, ...(agent_type && { agent_type }), ...(cwd && { cwd }) }) }).status;
 
 test('hook: sessão comum não acessa host nem faz merge/force push/no-verify/push em master, mesmo disfarçado', () => {
   for (const c of ['ssh pi@host ls', "bash -c 'ssh pi@host'", 'scp a b:c', 'kubectl get pods', 'docker --context prod ps',
@@ -139,6 +139,53 @@ test('hook: infra acessa host, deploy opera host remoto, mas merge e force push 
   assert.equal(roda('git commit --no-verify -m "x"', 'deploy'), 2);
 });
 
+test('hook: fecha os atalhos de push na branch padrão (force por +, delete, refs/heads, mirror)', () => {
+  for (const c of ['git push origin +main', 'git push origin +refs/heads/master', 'git push origin --delete master',
+    'git push origin -d main', 'git push origin :main', 'git push origin refs/heads/main', 'git push origin HEAD:refs/heads/master',
+    'git push origin +feature/x', 'git push -uf origin feature/x', 'git push --mirror origin',
+    'git push --force-with-lease origin master', 'git push --force-with-lease origin feature/x main',
+    'git push --force-with-lease origin minha-branch', "bash -c 'git push origin +main'"]) {
+    assert.equal(roda(c), 2, `deveria bloquear: ${c}`);
+  }
+});
+
+test('hook: --force-with-lease liberado só em feature/ (rebase do próprio PR)', () => {
+  for (const c of ['git push --force-with-lease origin feature/12-x', 'git push -u --force-with-lease origin feature/12-x',
+    'git push --force-with-lease=feature/12-x origin feature/12-x', 'git push --force-with-lease --force-if-includes origin feature/12-x',
+    'git -C ../wt push --force-with-lease origin HEAD:feature/12-x']) {
+    assert.equal(roda(c), 0, `deveria liberar: ${c}`);
+  }
+  assert.equal(roda('git push --force origin feature/12-x'), 2, '--force puro segue bloqueado');
+});
+
+const repoNa = (branch) => {
+  const d = mkdtempSync(join(tmpdir(), 'hook-git-'));
+  spawnSync('git', ['init', '-q', '-b', branch, d]);
+  return d;
+};
+
+test('hook: push sem refspec usa a branch atual do cwd', () => {
+  const master = repoNa('master');
+  for (const c of ['git push', 'git push origin', 'git push -u origin HEAD', 'git push --force-with-lease']) {
+    assert.equal(roda(c, undefined, master), 2, `na master deveria bloquear: ${c}`);
+  }
+  const feature = repoNa('feature/12-x');
+  for (const c of ['git push', 'git push -u origin HEAD', 'git push --force-with-lease']) {
+    assert.equal(roda(c, undefined, feature), 0, `na feature/ deveria liberar: ${c}`);
+  }
+});
+
+test('hook: texto de commit em heredoc ou -m de várias linhas não vira comando', () => {
+  const heredoc = (corpo) => `git commit -m "$(cat <<'EOF'\nfix: ajusta deploy\n\n${corpo}\nEOF\n)"`;
+  for (const corpo of ['git push origin master depois do merge', 'gh pr merge 12 quando o CI passar', 'ssh pi@host para conferir']) {
+    assert.equal(roda(heredoc(corpo)), 0, `deveria liberar heredoc com: ${corpo}`);
+  }
+  assert.equal(roda('git commit -m "fix: x\n\ngit push origin main depois"'), 0);
+  assert.equal(roda(`${heredoc('texto')} && git push origin main`), 2, 'comando real depois do commit segue bloqueado');
+  assert.equal(roda('bash <<EOF\nssh pi@host\nEOF'), 2, 'heredoc executado pelo shell segue bloqueado');
+  assert.equal(roda('cat <<EOF | bash\nssh pi@host\nEOF'), 2);
+});
+
 const hookSegredo = join(raiz, 'templates/.claude/hooks/bloqueia-segredos.sh');
 const rodaSegredo = (file_path) =>
   spawnSync('bash', [hookSegredo], { input: JSON.stringify({ tool_input: { file_path } }) }).status;
@@ -147,7 +194,7 @@ test('hook segredos: bloqueia leitura/escrita em .env e chaves privadas, libera 
   for (const f of ['.env', '/app/.env.local', '/home/u/.ssh/id_ed25519', 'id_rsa', 'cert.pem', 'priv.key', 'tg.session']) {
     assert.equal(rodaSegredo(f), 2, `deveria bloquear: ${f}`);
   }
-  for (const f of ['.env.example', '.env.prod.example', 'README.md', 'src/app.ts']) {
+  for (const f of ['.env.example', '.env.prod.example', '.env.exemplo', 'docs/qa/qa.env.exemplo', '.env.template', 'README.md', 'src/app.ts']) {
     assert.equal(rodaSegredo(f), 0, `deveria liberar: ${f}`);
   }
 });

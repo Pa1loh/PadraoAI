@@ -5,7 +5,7 @@ f=$(jq -r '.tool_input.file_path // .tool_input.path // empty')
 [ -z "$f" ] && exit 0
 base=$(basename "$f")
 case "$base" in
-  *.example|*.sample) exit 0 ;;
+  *.example|*.sample|*.exemplo|*.template|*.modelo) exit 0 ;;
 esac
 case "$base" in
   .env|.env.*|*.env|*.env.*|*.pem|*.key|*.p12|*.pfx|*.session|id_rsa|id_rsa.*|id_ed25519|id_ed25519.*|id_ecdsa|id_ecdsa.*)
