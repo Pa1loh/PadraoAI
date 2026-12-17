@@ -4,39 +4,37 @@ Serve para projeto **novo** ou **existente**. Princípio: instalar o mínimo que
 
 ## 0. Descobrir (sem perguntar o que o repo responde)
 Ler: manifestos (`*.sln`, `package.json`…), CI existente, README, `git log -20`. Perguntar só o que faltar:
-stack e comando de build/teste · onde roda em produção/QA e como faz deploy · há dados sensíveis/credenciais de terceiros? · um dev ou time?
+stack e comando de build/teste · onde roda em produção e como faz deploy · há dados sensíveis/credenciais de terceiros? · um dev ou time?
 
 ## 1. Instrução do agente
-- Criar `AGENTS.md` (≤ ~120 linhas) a partir de `templates/AGENTS.md`: stack, comandos, invariantes, armadilhas, ponteiros.
-- `CLAUDE.md` = só `@AGENTS.md`. Não crie `GEMINI.md` (Gemini CLI é legado neste setup).
-- Regras genéricas desejadas entram por `@import` apenas se pequenas; domínio extenso → `.claude/rules/*.md` com `paths:`.
-- Projeto existente com AGENTS.md/CLAUDE.md grande: **enxugar**, movendo domínio para rules/ADR.
+- Criar `AGENTS.md` (≤ ~120 linhas, alvo 30–100) a partir de `templates/AGENTS.md`: stack, comandos, invariantes, armadilhas, fluxo rápido e ponteiros.
+- `CLAUDE.md` = só `@AGENTS.md`. Não crie `GEMINI.md` (Gemini CLI é legado).
+- Compatível com Claude Code, OpenAI Codex, Antigravity e dsh (`AGENTS.md` + `.agents/skills/`).
+- Domínio extenso → `.claude/rules/*.md` com `paths:` ou `docs/`. Projeto com `AGENTS.md`/`CLAUDE.md` grande → **enxugar**.
 
 ## 2. Enforcement (o que torna as regras reais)
 Escolher o que cabe na stack, a partir de `templates/`:
 - pre-commit: gitleaks + format · pre-push: testes unitários
-- hooks do agente (`.claude/settings.json`): bloquear escrita em arquivos de segredo; rodar build/lint após edição; bloquear commit com teste vermelho
-- CI: build + teste + gitleaks + (integração/E2E antes de produção) + cache de build
+- hooks do agente (`.claude/settings.json`): `bloqueia-segredos.sh` (`Read|Edit|Write` em `.env*`, `*.pem`, `*.key`, `*.session`, chaves SSH); `bloqueia-comandos.sh` (`--no-verify`, `push --force`, push direto em `master`/`main`, `gh pr merge`, `ssh` fora de `infra|deploy`); `valida-issue.sh`; `PostToolUse` leve só para format/lint por arquivo
+- CI: build + teste + gitleaks + `lint-contexto` + cache de build
 - PR template (issue #, teste de regressão, evidência) e issue template de bug
-- analyzers/lint no nível *erro* para o que importa (complexidade, parâmetros, código morto)
 
-## 3. Memória do projeto
-- `docs/adr/` com 1 ADR por decisão já tomada (data, contexto, decisão, porquê). Comece pelas que o dono repete toda hora.
-- Doc de visão/roadmap curto; histórico fica em arquivo separado.
-- Memória de sessão/handoff: ai-memory (se instalado), nunca em arquivo paralelo.
+## 3. Memória e fluxo do repositório
+- **Branch única:** `master` (ou `main` onde o repo usa `main`), sem `develop` nem `release`. Ativar **Automatically delete head branches** no GitHub.
+- `docs/adr/` com 1 ADR por decisão importante (data, contexto, decisão, porquê).
+- Memória de sessão/handoff: ai-memory (se instalado), nunca arquivo paralelo.
 
 ## 4. Testes
 - Convenção de regressão: `Regressao_Issue{N}_<comportamento>`.
-- Meta de cobertura onde há regra de negócio; fronteiras externas testadas com cenários de falha (vazio, não-2xx, JSON inválido, campo ausente).
+- TDD vermelho antes do código; revisor independente confere se o teste realmente prova o requisito.
 
 ## 5. Ciclo de trabalho
-issue → branch → plano (só se o diff não cabe em 1 frase) → TDD → PR pequeno → revisão em contexto limpo → CI verde → deploy → kaizen.
+issue → worktree própria (`feature/<N>-<slug>` ou `feature/<slug>`) → plano curto → TDD → revisão em contexto limpo → PR pequeno para `master`/`main` → CI verde → merge humano → apagar worktree e branch (`fluxo-desenvolvimento`) → kaizen.
 
 ## 6. Verificação da adoção (reporte com evidência)
-- [ ] AGENTS.md ≤ ~120 linhas; sem bloco duplicado entre arquivos
-- [ ] `grep -r` por segredo no repo limpo; gitleaks roda
-- [ ] hook de bloqueio testado (tentar escrever `.env`)
-- [ ] build + testes verdes pelo comando documentado
-- [ ] CI roda e está verde
-- [ ] ADRs das decisões principais existem
+- [ ] `AGENTS.md` ≤ ~120 linhas e sem `@import`; `CLAUDE.md` = `@AGENTS.md`
+- [ ] Branch padrão é `master` ou `main` (sem `develop`) e **Automatically delete head branches** ligado no GitHub
+- [ ] `gitleaks` roda e hook bloqueia leitura/escrita de `.env`/chaves, `--no-verify`, `push --force`, push direto na branch padrão e `gh pr merge`
+- [ ] Build + testes verdes pelo comando documentado
+- [ ] CI roda e está verde; ADRs das decisões principais existem
 Relatar o que não coube e por quê. Não declarar "adotado" sem estes checks.

@@ -9,7 +9,7 @@ import { readdirSync, readFileSync, writeFileSync, mkdirSync, existsSync } from 
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const SKILLS_DE_FLUXO = ['issue', 'issue-criar', 'proximas'];
+const SKILLS_DE_FLUXO = ['issue', 'issue-criar', 'proximas', 'fluxo-desenvolvimento'];
 const MODELO_AGY ={ haiku: 'flash', sonnet: 'pro', opus: 'pro', inherit: 'inherit' };
 
 export function lerAgente(texto) {

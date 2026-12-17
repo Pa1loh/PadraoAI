@@ -22,6 +22,8 @@ test('gera os 3 formatos para cada papel e a skill /issue', () => {
   }
   assert.ok(existsSync(join(projeto, '.claude/skills/issue/SKILL.md')));
   assert.ok(existsSync(join(projeto, '.agents/skills/issue/SKILL.md')));
+  assert.ok(existsSync(join(projeto, '.claude/skills/fluxo-desenvolvimento/SKILL.md')));
+  assert.ok(existsSync(join(projeto, '.agents/skills/fluxo-desenvolvimento/SKILL.md')));
 });
 
 test('dev é worker de lote: edita só na própria worktree, não delega, não abre PR', () => {
@@ -111,26 +113,43 @@ const hook = join(raiz, 'templates/.claude/hooks/bloqueia-comandos.sh');
 const roda = (command, agent_type) =>
   spawnSync('bash', [hook], { input: JSON.stringify({ tool_input: { command }, ...(agent_type && { agent_type }) }) }).status;
 
-test('hook: sessão comum não acessa host nem faz merge/force push, mesmo disfarçado', () => {
+test('hook: sessão comum não acessa host nem faz merge/force push/no-verify/push em master, mesmo disfarçado', () => {
   for (const c of ['ssh pi@host ls', "bash -c 'ssh pi@host'", 'scp a b:c', 'kubectl get pods', 'docker --context prod ps',
-    'git push --force origin x', 'git -C . push -f origin x', 'git push --force-with-lease', 'gh pr merge 12', 'rm -rf /', 'rm -rf ~']) {
+    'git push --force origin x', 'git -C . push -f origin x', 'git push --force-with-lease',
+    'git commit --no-verify -m "x"', 'git commit -nm "x"', 'git push --no-verify origin feature/x',
+    'git push origin master', 'git push origin main', 'git push origin HEAD:master',
+    'gh pr merge 12', 'rm -rf /', 'rm -rf ~']) {
     assert.equal(roda(c), 2, `deveria bloquear: ${c}`);
   }
 });
 
 test('hook: trabalho normal passa', () => {
-  for (const c of ['dotnet test', 'git push origin feature/x', 'git commit -m "fix: ssh timeout"', 'rm -rf bin obj', 'gh pr create --fill', 'docker compose up -d']) {
+  for (const c of ['dotnet test', 'git push origin feature/x', 'git push origin --delete feature/x', 'git commit -m "fix: ssh timeout"', 'git commit -m "docs: explica --no-verify e master"', 'rm -rf bin obj', 'gh pr create --fill', 'docker compose up -d']) {
     assert.equal(roda(c), 0, `deveria liberar: ${c}`);
   }
 });
 
-test('hook: infra acessa host, deploy faz merge, mas force push segue bloqueado para todos', () => {
+test('hook: infra acessa host, deploy opera host remoto, mas merge e force push seguem bloqueados para todos', () => {
   assert.equal(roda('ssh pi@host ls', 'infra'), 0);
   assert.equal(roda('docker --context prod ps', 'deploy'), 0);
-  assert.equal(roda('gh pr merge 12', 'deploy'), 0);
+  assert.equal(roda('gh pr merge 12', 'deploy'), 2);
   assert.equal(roda('gh pr merge 12', 'infra'), 2);
   assert.equal(roda('git push --force origin x', 'infra'), 2);
   assert.equal(roda('git push -f origin x', 'deploy'), 2);
+  assert.equal(roda('git commit --no-verify -m "x"', 'deploy'), 2);
+});
+
+const hookSegredo = join(raiz, 'templates/.claude/hooks/bloqueia-segredos.sh');
+const rodaSegredo = (file_path) =>
+  spawnSync('bash', [hookSegredo], { input: JSON.stringify({ tool_input: { file_path } }) }).status;
+
+test('hook segredos: bloqueia leitura/escrita em .env e chaves privadas, libera .example', () => {
+  for (const f of ['.env', '/app/.env.local', '/home/u/.ssh/id_ed25519', 'id_rsa', 'cert.pem', 'priv.key', 'tg.session']) {
+    assert.equal(rodaSegredo(f), 2, `deveria bloquear: ${f}`);
+  }
+  for (const f of ['.env.example', '.env.prod.example', 'README.md', 'src/app.ts']) {
+    assert.equal(rodaSegredo(f), 0, `deveria liberar: ${f}`);
+  }
 });
 
 import { bloco, aplicar } from '../bin/dsh-setup.mjs';
@@ -147,7 +166,7 @@ test('dsh-setup: patch idempotente, preserva o que o usuário já tinha', () => 
 
 test('dsh/hooks.json aponta para os 3 hooks reais e casa ferramentas em minúsculo', () => {
   const j = JSON.parse(readFileSync(join(raiz, 'dsh/hooks.json'), 'utf8')).hooks.PreToolUse;
-  assert.match(j[0].matcher, /write/); assert.match(j[1].matcher, /bash/);
+  assert.match(j[0].matcher, /read/); assert.match(j[0].matcher, /write/); assert.match(j[1].matcher, /bash/);
   const comandos = j.flatMap((m) => m.hooks.map((h) => h.command));
   assert.equal(comandos.length, 3);
   for (const c of comandos) assert.ok(existsSync(join(raiz, c.replace('${CLAUDE_PLUGIN_ROOT}/', ''))), c);
