@@ -1,25 +1,26 @@
 # Time de agentes
 
-Fonte única dos papéis. `npx github:Pa1loh/PadraoAI agents` (ou `node bin/agents-sync.mjs [projeto]`) gera o mesmo time para os 3 CLIs; `init` já faz isso sem sobrescrever.
+Fonte única dos papéis. `npx github:Pa1loh/PadraoAI agents` (ou `node bin/agents-sync.mjs [projeto]`) gera o mesmo time para os CLIs compatíveis (Claude Code, Codex, Antigravity, dsh); `init` já faz isso sem sobrescrever.
 
 ## Desenho (e por quê)
 - **A aba/worktree da issue é uma sessão normal**: ela orquestra e programa. Para issue avulsa não há agent `dev`. A doc do Claude Code manda usar a conversa principal quando as fases (plano, código, teste) compartilham contexto, e subagents para isolamento, restrição de ferramentas e resultado em resumo.
-- **`/proximas`: lote em paralelo.** Pergunte "quais issues são as próximas e o que dá pra fazer em paralelo?": a sessão lista as abertas, ordena e monta o lote (escopos de **Onde mexer** disjuntos, nada de arquivo compartilhado, sem dependência, teto de 3) e **para**. No "começa", dispara um agent `dev` por issue, cada um com `isolation: worktree` (worktree própria a partir da branch padrão, verificado na doc do Claude Code), roda o `revisor` sobre cada diff, devolve achados ao dev (até 2 rodadas), faz push, abre o PR e remove a worktree. O `dev` é o único papel que edita; não delega nem dá push. Só no Claude Code: no dsh/agy o lote roda em série com `/issue`.
+- **`/proximas`: lote em paralelo.** Pergunte "quais issues são as próximas e o que dá pra fazer em paralelo?": a sessão lista as abertas, ordena e monta o lote (escopos de **Onde mexer** disjuntos, nada de arquivo compartilhado, sem dependência, teto de 3) e **para**. No "começa", dispara um agent `dev` por issue, cada um com `isolation: worktree` (worktree própria a partir da branch padrão `master`/`main`, branch `feature/<N>-<slug>`), roda o `revisor` sobre cada diff, devolve achados ao dev (até 2 rodadas), faz push e abre o PR. Branch e worktree ficam até o merge humano; após o merge (`merged_at`), apagam-se ambas (`fluxo-desenvolvimento`). O `dev` é o único papel que edita; não delega nem dá push. Só no Claude Code: no dsh/agy/Codex o lote roda em série com `/issue` em worktree.
 - **Subagents**: `analista` e `revisor` (leitura, contexto limpo).
 - **`infra` e `deploy`**: sessões separadas, abertas por você com `claude --agent infra|deploy`, porque ali a restrição de ferramentas e a aprovação humana fazem diferença.
 - **`/issue-criar`**: escreve a issue para agente (problema, exemplo, critério de pronto, onde mexer, fora de escopo) com o analista e só abre após o seu "sim". O `/issue` recusa implementar issue sem critério de pronto verificável.
-- **Portões por hook, valem em qualquer engine**: `bloqueia-segredos.sh`, `bloqueia-comandos.sh` e `valida-issue.sh` (barra `gh issue create` sem Problema, Comportamento esperado, Critério de pronto e Onde mexer, ou com mais de 400 palavras). Verificado em `claude -p` com `--permission-mode acceptEdits` e `--dangerously-skip-permissions` e no `dsh headless`. **Nunca lance worker com `claude --bare`**: esse modo pula todos os hooks. Codex e agy não foram verificados (veja `docs/benchmark-2026-10-27.md`).
+- **Portões por hook, valem em qualquer engine**: `bloqueia-segredos.sh` (leitura e escrita em `.env*`, chaves privadas/SSH), `bloqueia-comandos.sh` (`ssh` fora de `infra`/`deploy`, `--no-verify`, `push --force`, push direto em `master`/`main`, `gh pr merge` para **todos** os papéis, `rm -rf` na raiz/home) e `valida-issue.sh` (barra `gh issue create` sem as 4 seções ou >400 palavras). Verificado em `claude -p` e `dsh headless`. **Nunca lance worker com `claude --bare`**: esse modo pula todos os hooks. Codex e agy dependem de sandbox/CI (`docs/benchmark-2026-10-27.md`).
 - **Contexto por papel**: papel ≤25 linhas e ≤2 skills, sem `skills:` no frontmatter gerado (a lista vai como dica em texto, carga sob demanda). O revisor não carrega `security-audit` (343 linhas); ela é invocada só em auditoria dedicada. `node bin/lint-contexto.mjs` confere e roda no CI.
 - **Engine por papel**: `docs/engines.yml` (perfil economico/base/qualidade, tiers, fallback e `indisponivel`) é lido pelo `/issue`, que **recomenda** e por padrão trabalha solo. `npx github:Pa1loh/PadraoAI engines plano` mostra a engine efetiva por papel (respeitando `indisponivel` e `fallback`; revisor `outra_familia` nunca cai na engine do dev) e `engines [--abrir]` abre a página local para editar (só 127.0.0.1, token por execução; lê o catálogo de modelos do Orca se existir). Acesso rápido no Omarchy: em `~/.config/hypr/bindings.conf` (ou `bindings.lua`, o que estiver ativo) uma linha como `bindd = SUPER ALT, E, Engines PadraoAI, exec, node /caminho/PadraoAI/bin/padraoai.mjs engines --abrir`. O plugin do Orca só aceita comandos e atalhos para ações internas (pluginApi 1), sem painel próprio; por isso o front é a página local. `docs/agent-log.md` registra engine, custo, CI de primeira e achados por issue, para decidir com dado.
 - **`/issue <nº ou descrição>`**: o fluxo da issue como comando explícito (branch, analista, plano, TDD, revisor, PR). Delegação espontânea é pouco confiável; o comando não depende dela. No dsh headless não há slash command, então o `agents-sync` gera a cópia `.agents/skills/issue` sem `disable-model-invocation`; no Claude o `/issue` segue explícito.
-- **Limites duros por hook**, não por prompt: `.claude/hooks/bloqueia-comandos.sh` barra `ssh`/`kubectl`/docker remoto, `gh pr merge` e force push (inclusive `bash -c '...'`). `infra`/`deploy` passam onde cabe, via `agent_type`. Regra `deny` de Bash não pega `git -C . push` nem `bash -c`, por isso o hook.
+- **Limites duros por hook**, não por prompt: `.claude/hooks/bloqueia-comandos.sh` barra `ssh`/`kubectl`/docker remoto (fora de `infra`/`deploy`), `--no-verify`, force push, push direto em `master`/`main` e `gh pr merge` (inclusive para `deploy`). `bloqueia-segredos.sh` barra `Read|Edit|Write` em `.env*` e chaves privadas.
 
 ## Por CLI
 | CLI | Onde lê | Impõe `tools`? | Verificado |
 |---|---|---|---|
-| Claude Code | `.claude/agents/`, `.claude/skills/issue` | Sim | `/issue` rodado de ponta a ponta (analista, revisor, TDD, branch); hook barrou `ssh` |
-| Antigravity (`agy`) | `.agents/agents/`, `.agents/skills/` | Não, herda do pai | lista os 4 papéis; `/issue` não testado |
-| dsh (headless/tui) | `AGENTS.md`, `.agents/skills/` | Não (hook sim, via `dsh-setup`) | hooks barram ssh/.env/force push; AGENTS.md lido; `papel-analista`, `papel-revisor` e `issue` no catálogo; `/issue` ponta a ponta no headless (branch, analista com web, TDD vermelho/verde, revisor por subagent, commit) |
+| Claude Code | `.claude/agents/`, `.claude/skills/` | Sim | `/issue` rodado de ponta a ponta; hooks barram `ssh`, `.env`, `--no-verify`, push em `master`/`main` e `gh pr merge` |
+| OpenAI Codex | `AGENTS.md`, `.agents/skills/` | Sandbox (`workspace-write`) + `approval_policy` | Padrão aberto AAIF / `agentskills.io` (hooks Claude não se aplicam) |
+| Antigravity (`agy`) | `AGENTS.md`, `.agents/agents/`, `.agents/skills/` | Não, herda do pai | lista os papéis; `/issue` não testado |
+| dsh (headless/tui) | `AGENTS.md`, `.agents/skills/` | Não (hook sim, via `dsh-setup`) | hooks barram ssh/.env/force push; AGENTS.md lido; `/issue` ponta a ponta no headless |
 
 Só o Claude barra por ferramenta; Claude e dsh (com `dsh-setup`) barram por hook. No agy o alias `--dangerously-skip-permissions` e o `GEMINI.md` global em modo YOLO anulam a aprovação humana: use `infra`/`deploy` só no Claude.
 
@@ -41,7 +42,7 @@ Só o Claude barra por ferramenta; Claude e dsh (com `dsh-setup`) barram por hoo
 | analista | não | não | sim | ai-memory | não |
 | revisor | não | só git diff/testes | não | sonarqube (leitura) | não |
 | infra | não | sim (leitura) | não | ai-memory | **qualquer ação que muda estado** |
-| deploy | não | sim (`gh`, script de deploy) | não | ai-memory | **antes de publicar** |
+| deploy | não | sim (`gh`, script de deploy) | não | ai-memory | **antes de publicar** (nunca `gh pr merge`) |
 
 Hotfix não é agent: é a sessão da issue com branch de `master`, teste de regressão e PR separado. No Orca, para coordenar sessões reais use a skill `orchestration` dele.
 

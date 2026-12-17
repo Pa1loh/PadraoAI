@@ -45,14 +45,13 @@ Domain → Application/Service → Infrastructure → API
 - **Sem `any` explícito** no TypeScript (quando aplicável)
 - Conventional Commits em Português: `feat:`, `fix:`, `test:`, `refactor:`
 
-## GitFlow
+## Fluxo de branches (rápido)
 
 ```
-feature/* (de develop/dev)
-    └─► PR → develop/dev  (deploy automático DEV)
-                └─► PR → release/vX.Y.Z  (SonarQube gate)
-                              └─► PR → master  (deploy produção)
+feature/<N>-<nome> (ou feature/<nome> sem issue), em worktree própria a partir de master/main
+    └─► PR → master/main (merge humano → deploy produção)
 ```
 
-- Nunca commitar diretamente em `develop` ou `master`
-- Hotfixes: `hotfix/*` de `master` → PR para `master` E `develop`
+- Só existe uma branch longa (`master` ou `main`); não existe `develop` nem `release/*`
+- Nunca commitar ou dar push diretamente em `master`/`main`, nunca `--no-verify`, nunca `--force`
+- Após o merge confirmado (`merged_at`), apagar a worktree e a branch (`fluxo-desenvolvimento`)

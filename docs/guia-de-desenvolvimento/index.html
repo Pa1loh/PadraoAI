@@ -76,11 +76,11 @@
 
 <section id="inicio" class="heroi">
   <h1>PadraoAI</h1>
-  <p>Padrão de desenvolvimento com IA (XP, TDD, segurança, economia de tokens) para adotar em qualquer projeto: regras curtas com o porquê, um time de papéis para Claude Code, Antigravity e dsh, e hooks que tornam as regras reais. Para quem mantém o padrão e para o agente que trabalha neste repo.</p>
+  <p>Padrão de desenvolvimento com IA (XP, TDD, segurança, economia de tokens) para adotar em qualquer projeto: regras curtas com o porquê, um time de papéis para Claude Code, Codex, Antigravity e dsh, e hooks que tornam as regras reais. Para quem mantém o padrão e para o agente que trabalha neste repo.</p>
   <div class="chips">
     <span class="chip"><b>v0.1.0</b> · Node 22, ESM, zero dependências</span>
     <span class="chip"><b>17</b> inegociáveis</span>
-    <span class="chip"><b>5</b> papéis × <b>3</b> CLIs</span>
+    <span class="chip"><b>5</b> papéis × <b>4</b> CLIs</span>
     <span class="chip">distribuído por <b>npx github:</b> (sem npm registry)</span>
     <span class="chip">CI: <b>lint-contexto + npm test</b></span>
   </div>
@@ -104,7 +104,7 @@
     <thead><tr><th>Termo</th><th>Significado</th><th>Onde vive</th></tr></thead>
     <tbody>
       <tr id="termo-inegociavel"><td>Inegociável</td><td>Regra dura: regra → por quê → como é imposta. Texto é conselho; o que importa vira hook/CI.</td><td><code>inegociaveis.md</code></td></tr>
-      <tr id="termo-papel"><td>Papel</td><td>Agente com ferramentas e acesso definidos (analista, dev, revisor, infra, deploy). Fonte única; gerado para os 3 CLIs.</td><td><code>agents/*.md</code> → <code>bin/agents-sync.mjs</code></td></tr>
+      <tr id="termo-papel"><td>Papel</td><td>Agente com ferramentas e acesso definidos (analista, dev, revisor, infra, deploy). Fonte única; gerado para os CLIs.</td><td><code>agents/*.md</code> → <code>bin/agents-sync.mjs</code></td></tr>
       <tr id="termo-sessao-da-issue"><td>Sessão da issue</td><td>A aba/worktree normal que orquestra e programa uma issue avulsa. Não existe agent <code class="ext">dev</code> para issue avulsa.</td><td><code>agents/README.md</code></td></tr>
       <tr id="termo-skill"><td>Skill (núcleo)</td><td>Workflow invocável sob demanda. Núcleo = o que o padrão usa sempre.</td><td><code>skills/</code></td></tr>
       <tr id="termo-extra"><td>Extra</td><td>Skill ou exemplo opcional (design, vídeo, 3D…). Não faz parte do que se adota.</td><td><code>extras/</code></td></tr>
@@ -116,7 +116,7 @@
       <tr id="termo-issue-pronta"><td>Issue pronta para agente</td><td>Tem Problema, Comportamento esperado, Critério de pronto e Onde mexer, ≤400 palavras.</td><td><code>skills/issue-criar/SKILL.md</code>, <code>templates/.github/ISSUE_TEMPLATE/tarefa-agente.yml</code></td></tr>
       <tr id="termo-lote"><td>Lote</td><td>Issues que rodam em paralelo: escopos disjuntos, sem arquivo compartilhado, sem dependência, teto 3.</td><td><code>skills/proximas/SKILL.md</code></td></tr>
       <tr id="termo-lint-contexto"><td>lint-contexto</td><td>Checa no CI o tamanho do que entra no contexto (AGENTS.md, skills, papéis). Exceção só com motivo.</td><td><code>bin/lint-contexto.mjs</code>, <code>.contexto-allow</code></td></tr>
-      <tr id="termo-clis"><td>Claude Code · agy · dsh</td><td>Os 3 CLIs suportados. agy = Antigravity; dsh = DeepSeek (dsh-tui/headless). Só o Claude impõe <code class="ext">tools</code> por papel.</td><td><code>agents/README.md</code></td></tr>
+      <tr id="termo-clis"><td>Claude Code · Codex · agy · dsh</td><td>Os 4 CLIs suportados via <code>AGENTS.md</code> e <code>.agents/skills/</code>. agy = Antigravity; dsh = DeepSeek. Só o Claude impõe <code class="ext">tools</code> por papel.</td><td><code>agents/README.md</code></td></tr>
       <tr id="termo-ai-memory"><td>ai-memory</td><td>Único MCP global: memória de sessão e handoff. Nunca arquivo paralelo de memória.</td><td><code>mcp/global.md</code>, <code>skills/ai-memory-retrieval/SKILL.md</code></td></tr>
       <tr id="termo-infra-pessoal"><td>infra-pessoal</td><td>Homelab do mantenedor. Pessoal, fora do padrão, nunca copiado para quem adota.</td><td><code>extras/infra-pessoal/INFRA.md</code></td></tr>
     </tbody>
@@ -201,7 +201,7 @@
       <li>Copiar <code>extras/infra-pessoal/</code> para template ou projeto que adota.</li>
       <li>Editar a cópia gerada (<code class="ext">.claude/agents/</code>, <code class="ext">.agents/skills/papel-*</code>) em vez da fonte <code>agents/</code>.</li>
       <li>Fazer o <code class="ext">init</code> sobrescrever; pôr <code class="ext">skills:</code> no frontmatter gerado; <code class="ext">@import</code> no <code class="ext">AGENTS.md</code>.</li>
-      <li>Furar o lint sem linha em <code>.contexto-allow</code>; <code class="ext">gh pr merge</code>, force push ou <code class="ext">ssh</code> fora de <code class="ext">infra</code>/<code class="ext">deploy</code> (o hook barra).</li>
+      <li>Furar o lint sem linha em <code>.contexto-allow</code>; <code class="ext">gh pr merge</code>, <code class="ext">--no-verify</code>, force push, push direto em <code class="ext">master</code>/<code class="ext">main</code> ou <code class="ext">ssh</code> fora de <code class="ext">infra</code>/<code class="ext">deploy</code> (o hook barra).</li>
     </ul></div>
   </div>
   <h3>Arquivos de dono único / não editar à mão</h3>
@@ -250,7 +250,7 @@ bin/skill-off agent-browser /caminho/do/projeto</code></pre>
   <pre><code>node bin/padraoai.mjs engines plano templates/docs/engines.yml
 npx github:Pa1loh/PadraoAI engines --abrir        # no projeto: edita docs/engines.yml</code></pre>
   <h3 id="receita-pr">Entregar (PR)</h3>
-  <p>Branch própria (<code class="ext">feat/…</code>, <code class="ext">fix/issue-N-slug</code>), PR pequeno com uma intenção, CI verde. Merge em <code class="ext">master</code> = publicado (ver <a href="#superficie-publica">superfície pública</a>).</p>
+  <p>Branch <code class="ext">feature/&lt;N&gt;-&lt;slug&gt;</code> (ou <code class="ext">feature/&lt;slug&gt;</code>) em <code class="ext">git worktree</code> própria a partir de <code class="ext">master</code> (sem <code class="ext">develop</code>), PR pequeno, CI verde, merge humano e limpeza pós-merge (<code>skills/fluxo-desenvolvimento/SKILL.md</code>). Merge em <code class="ext">master</code> = publicado (ver <a href="#superficie-publica">superfície pública</a>).</p>
 </section>
 
 <section id="superficie-publica">
@@ -299,6 +299,7 @@ npx github:Pa1loh/PadraoAI engines --abrir        # no projeto: edita docs/engin
       <tr><td><a href="../../CATALOGO-SOB-DEMANDA.md"><code>CATALOGO-SOB-DEMANDA.md</code></a></td><td>O que liga por projeto e como.</td></tr>
       <tr><td><a href="../../mcp/global.md"><code>mcp/global.md</code></a></td><td>MCPs usados e onde.</td></tr>
       <tr><td><a href="../../docs/benchmark-2026-10-27.md"><code>docs/benchmark-2026-10-27.md</code></a></td><td>Benchmarks locais com data.</td></tr>
+      <tr><td><a href="../../docs/pesquisa-padrao-2026-12.md"><code>docs/pesquisa-padrao-2026-12.md</code></a></td><td>Pesquisa 2026 (Anthropic, OpenAI Codex, AAIF, GitHub, HN/Reddit) e análise de lacunas.</td></tr>
       <tr><td><a href="https://github.com/Pa1loh/PadraoAI">github.com/Pa1loh/PadraoAI</a></td><td>Issues, PRs e CI. ADRs, épicos e milestones: <b>a definir</b> (ainda não existem).</td></tr>
     </tbody>
   </table></div>

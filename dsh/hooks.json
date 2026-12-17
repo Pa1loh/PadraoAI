@@ -2,7 +2,7 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Edit|Write|edit|write",
+        "matcher": "Read|Edit|Write|read|edit|write",
         "hooks": [
           {
             "type": "command",

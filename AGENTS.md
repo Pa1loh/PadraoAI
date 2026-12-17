@@ -1,48 +1,40 @@
 # PadraoAI — Instruções para agentes
 
-> Fonte única. CLAUDE.md aponta para cá; Antigravity e dsh leem este arquivo direto. Máx. ~120 linhas: só o que o agente erraria sem saber.
+> Fonte única (Claude Code, Codex, Antigravity, dsh). `CLAUDE.md` aponta para cá (`@AGENTS.md`). Máx. ~120 linhas.
 > Regras duras (cada uma com o porquê e a imposição): `inegociaveis.md`.
 
 ## O que é
-Repo do padrão, não um app: não há build nem runtime. `templates/`, `skills/`, `agents/`, `rules/` e `bin/` são copiados ou gerados para os projetos que adotam (`npx github:Pa1loh/PadraoAI init`).
+Repo do padrão, não um app: `templates/`, `skills/`, `agents/`, `rules/` e `bin/` são copiados ou gerados para os projetos que adotam (`npx github:Pa1loh/PadraoAI init`).
 
 ## Comandos
 - Testes: `npm test` (`node --test test/*.test.mjs`). Rode antes de todo commit.
-- Contexto: `npm run lint:contexto`. Confere AGENTS.md ≤120 linhas e sem `@import`; skills ≤120 linhas com description ≤350 caracteres; papel com corpo ≤25 linhas e ≤2 skills.
-- Guia: `npm run guia:check` (todo caminho em `<code>` existe, âncoras e links resolvem, seções obrigatórias presentes). `npm run guia` serve o guia em `127.0.0.1` e abre no navegador.
-- CI (`.github/workflows/ci.yml`) roda `lint-contexto`, `guia:check` e `npm test`, e instala `jq` (os hooks em `templates/.claude/hooks/*.sh` usam `jq`).
+- Contexto: `npm run lint:contexto`. Confere `AGENTS.md` ≤120 linhas e sem `@import`; skills ≤120 linhas com `description` ≤350 chars; papel ≤25 linhas e ≤2 skills.
+- Guia: `npm run guia:check` (caminhos em `<code>`, âncoras, links e seções). `npm run guia` serve em `127.0.0.1`.
+- CI (`.github/workflows/ci.yml`) roda `lint-contexto`, `guia:check` e `npm test`, e instala `jq` (hooks em `templates/.claude/hooks/*.sh`).
 
 ## Invariantes (o que nunca pode quebrar)
-- `init` nunca sobrescreve: arquivo que já existe no projeto vai para "Já existiam, mantidos". Não mude isso.
-- `package.json` `files` define o que vai no pacote. `rules/`, `docs/`, `extras/` e a maioria de `skills/` não são publicados; só `skills/issue`, `skills/issue-criar` e `skills/proximas` estão listadas. Arquivo que o projeto adotante precisa tem que entrar em `files`.
-- `extras/infra-pessoal/` é homelab do mantenedor, não faz parte do padrão. Não copie, não cite em template.
-- Em projeto que adota: AGENTS.md ≤120 linhas e sem `@import` (Antigravity e dsh leem o texto literal). `templates/AGENTS.md` (exemplo com placeholders) também passa pelo lint.
-- `templates/` é exemplo comentado, copiado pelo `init`. Adapte; não trate como cópia cega.
-- `settings.json` do Claude (`templates/.claude/settings.json`) e `dsh/hooks.json` registram os mesmos hooks. O teste em `test/agents-sync.test.mjs` falha se divergirem. Hook novo entra nos dois.
-- Gemini CLI é legado: não crie `GEMINI.md` nem o cite como fonte de instrução. Menções a Gemini em `extras/skills/design/**` são da API de imagem do Google (funcionalidade real), não o legado.
+- `init` nunca sobrescreve: arquivo existente no projeto vai para "Já existiam, mantidos".
+- `package.json` `files` define o que vai no pacote (`bin`, `agents`, `templates`, `dsh`, `skills/{issue,issue-criar,proximas,fluxo-desenvolvimento}`).
+- `extras/infra-pessoal/` é homelab do mantenedor, fora do padrão. Não copie nem cite em template.
+- `AGENTS.md` ≤120 linhas e sem `@import` (Antigravity e dsh leem o texto literal). `templates/AGENTS.md` também passa no lint.
+- `templates/.claude/settings.json` e `dsh/hooks.json` registram os mesmos hooks (`test/agents-sync.test.mjs` falha se divergirem).
+- Gemini CLI é legado: não crie `GEMINI.md` nem o cite como fonte de instrução.
 - Exceção ao lint de contexto só em `.contexto-allow`, com motivo escrito.
 
 ## Armadilhas conhecidas
-- `skills/ai-memory-*` são gerenciadas pelo ai-memory (marcador `ai-memory-managed`) e são reescritas ao reinstalar. Não edite à mão.
-- `skills/security-audit` e `skills/worktrees` são vendorizadas (ver `.contexto-allow`). Não as reescreva aqui.
-- `agents/*.md` é a fonte dos papéis. `.claude/agents/`, `.agents/` e as skills `papel-*` são saída do `bin/agents-sync.mjs`: não edite a cópia gerada.
-- Só o Claude impõe `tools` por papel. Os hooks de segurança valem no Claude e, após `node bin/dsh-setup.mjs`, no dsh. No Antigravity (agy) o limite é instrução + CI.
-- Subagents: escrita fica com um agente só por árvore de arquivos. Pesquisa e revisão podem ser paralelas; quem edita não.
+- `skills/ai-memory-*` são gerenciadas pelo ai-memory (`ai-memory-managed`); `skills/security-audit` e `skills/worktrees` são vendorizadas (`.contexto-allow`). Não edite à mão.
+- `agents/*.md` é a fonte dos papéis; `.claude/agents/`, `.agents/` e `papel-*` são saída de `bin/agents-sync.mjs`.
+- Claude impõe `tools` e hooks; `dsh` impõe hooks via `bin/dsh-setup.mjs`; Codex usa sandbox + `AGENTS.md`/`.agents/skills/`; Antigravity lê `AGENTS.md` + `.agents/` (enforcement no CI).
+- Escrita single-threaded por worktree; pesquisa e revisão podem ser paralelas.
 
-## Fluxo
-Branch `feat/issue-<N>-<slug>` (ou `fix/...`), TDD, PR pequeno linkando a issue, CI verde, merge. Commits no padrão `feat:` / `fix:` / `chore:`.
-Decisões duráveis: `docs/adr/` (modelo em `0000-modelo.md`; origem em `templates/docs/adr/0000-modelo.md`).
+## Fluxo rápido
+Só `master` (sem `develop`/`release`). Toda mudança nasce em `feature/<N>-<slug>` (ou `feature/<slug>` sem issue) em `git worktree` própria, com PR para `master`, CI verde e merge humano. Sem `--no-verify`, sem `push --force`. Após confirmar `merged_at`, apague branch e worktree (`fluxo-desenvolvimento`).
+Decisões duráveis: `docs/adr/` (modelo `0000-modelo.md`). Pesquisa base: `docs/pesquisa-padrao-2026-12.md`.
 
 ## Guia de desenvolvimento
-- Produto, domínio, regras e "como fazer": `docs/guia-de-desenvolvimento/index.html` (abrir: `npm run guia`).
-  Dúvida de negócio, fluxo ou convenção: leia a seção certa (`grep -n 'id="' docs/guia-de-desenvolvimento/index.html`)
-  antes de perguntar ou decidir. Se o guia divergir de ADR ou código, ADR/código vence e o guia é corrigido no mesmo PR.
-- Mudou regra, fluxo, convenção ou comando? Atualize a seção correspondente do guia no mesmo PR.
+- Produto, regras e receitas: `docs/guia-de-desenvolvimento/index.html` (`npm run guia`).
+- Mudou regra, fluxo, convenção ou comando? Atualize a seção do guia no mesmo PR e rode `npm run guia:check`.
 
-## Time de agentes (`node bin/padraoai.mjs agents`, neste repo; `npx github:Pa1loh/PadraoAI agents` nos outros)
-Para criar a issue, rode `/issue-criar`: escreve para agente (exemplo, critério de pronto, onde mexer) e só abre após o "sim". `docs/engines.yml` guarda a engine recomendada por papel e `docs/agent-log.md` o registro por issue.
-Na aba da issue rode `/issue <nº>`: cria a branch, chama o analista (obrigatório se houver API/doc externa), faz TDD, chama o revisor e abre o PR. Merge e deploy são do usuário.
-`infra` e `deploy` só em sessão própria (`claude --agent infra|deploy`), com aprovação humana para mudar estado.
-- Este repo não tem infra nem deploy: `infra` e `deploy` ficam sem host (a definir). Não use `extras/infra-pessoal/`.
-- Fonte dos papéis: `agents/*.md`. `.claude/agents/`, `.agents/` e as skills `papel-*` são saída do sync; não edite a cópia.
-- Não use `@import` neste arquivo: Antigravity e dsh leem o texto literal.
+## Time de agentes (`node bin/padraoai.mjs agents`)
+`/issue-criar`, `/issue <nº>` e `/proximas` seguem `skills/`. `docs/engines.yml` guarda engine por papel e `docs/agent-log.md` o registro por issue.
+Este repo não tem infra nem deploy próprios (`infra`/`deploy` sem host). Não use `@import` neste arquivo.

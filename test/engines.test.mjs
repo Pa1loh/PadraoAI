@@ -112,7 +112,7 @@ test('CLI: `engines plano` mostra a engine efetiva por papel e não cai no init'
 test('pacote npm leva o que o init e o agents precisam (skills do fluxo, dsh, página do editor)', () => {
   const r = spawnSync('npm', ['pack', '--dry-run', '--json'], { cwd: raiz, encoding: 'utf8' });
   const arquivos = JSON.parse(r.stdout)[0].files.map((f) => f.path);
-  for (const f of ['skills/issue/SKILL.md', 'skills/issue-criar/SKILL.md', 'dsh/hooks.json', 'bin/engines-ui.html', 'templates/.claude/hooks/valida-issue.sh', 'templates/docs/engines.yml']) {
+  for (const f of ['skills/issue/SKILL.md', 'skills/issue-criar/SKILL.md', 'skills/fluxo-desenvolvimento/SKILL.md', 'dsh/hooks.json', 'bin/engines-ui.html', 'templates/.claude/hooks/valida-issue.sh', 'templates/docs/engines.yml']) {
     assert.ok(arquivos.includes(f), `falta no pacote: ${f}`);
   }
 });
