@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": ".claude/hooks/bloqueia-segredos.sh"
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/bloqueia-segredos.sh"
           }
         ]
       },
@@ -15,11 +15,11 @@
         "hooks": [
           {
             "type": "command",
-            "command": ".claude/hooks/bloqueia-comandos.sh"
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/bloqueia-comandos.sh"
           },
           {
             "type": "command",
-            "command": ".claude/hooks/valida-issue.sh"
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/valida-issue.sh"
           }
         ]
       }

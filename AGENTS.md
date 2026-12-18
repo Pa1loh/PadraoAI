@@ -28,7 +28,7 @@ Repo do padrão, não um app: `templates/`, `skills/`, `agents/`, `rules/` e `bi
 - Escrita single-threaded por worktree; pesquisa e revisão podem ser paralelas.
 
 ## Fluxo rápido
-Só `master` (sem `develop`/`release`). Toda mudança nasce em `feature/<N>-<slug>` (ou `feature/<slug>` sem issue) em `git worktree` própria, com PR para `master`, CI verde e merge humano. Sem `--no-verify`, sem `push --force`. Após confirmar `merged_at`, apague branch e worktree (`fluxo-desenvolvimento`).
+Só `master` (sem `develop`/`release`). Toda mudança nasce em `feature/<N>-<slug>` (ou `feature/<slug>` sem issue) em `git worktree` própria, com PR para `master`, CI verde e merge humano. Sem `--no-verify`, sem `push --force` (só `--force-with-lease` na própria `feature/` após rebase). Após confirmar `merged_at`, apague branch e worktree (`fluxo-desenvolvimento`).
 Decisões duráveis: `docs/adr/` (modelo `0000-modelo.md`). Pesquisa base: `docs/pesquisa-padrao-2026-12.md`.
 
 ## Guia de desenvolvimento

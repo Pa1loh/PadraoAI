@@ -6,7 +6,7 @@ disable-model-invocation: true
 Execute a issue indicada pelo usuário (`$ARGUMENTS`, ou no `dsh` o número/descrição da própria mensagem). Padrão é **solo** (ou lote via `/proximas`). Se existir `docs/engines.yml`, leia-o e mostre a engine recomendada por papel (só troque com aprovação).
 
 1. Leia a issue com `gh issue view` (se houver remote). Portão: exige critério de pronto verificável e onde mexer; se faltar, liste e peça complemento (ou `/issue-criar`).
-2. Trabalhe **sempre em `git worktree` própria** criada da branch padrão remota (`master`/`main`, nunca `develop`), na branch `feature/<N>-<slug>` (ou `feature/<slug>` sem issue), conforme a skill `fluxo-desenvolvimento`. Nunca edite o clone principal nem use `--no-verify` ou `push --force`.
+2. Trabalhe **sempre em `git worktree` própria** criada da branch padrão remota (`master`/`main`, nunca `develop`), na branch `feature/<N>-<slug>` (ou `feature/<slug>` sem issue), conforme a skill `fluxo-desenvolvimento`. Nunca edite o clone principal nem use `--no-verify` ou `push --force` (depois de rebase, só `--force-with-lease` na própria `feature/`).
 3. Se envolve API, serviço, doc externa ou área desconhecida do código, delegue ao **analista** (read-only, web) para trazer fatos com `arquivo:linha` ou fonte oficial:
    - Claude Code: subagente `analista` (`.claude/agents/analista.md`).
    - dsh / agy / Codex: subagente com `.agents/skills/papel-analista/SKILL.md` (ou assuma o papel sem editar).
