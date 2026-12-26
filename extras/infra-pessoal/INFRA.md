@@ -6,7 +6,7 @@ Sem senha, token, conteúdo de banco ou nome de rede Wi-Fi. Os IPs são da rede 
 
 Quem executa nestes hosts é o agente `infra`, em sessão própria, e só muda estado com um "sim". A sessão da issue sugere e para. Não dá `ssh` nem sobe serviço no meio da issue.
 
-Mapa lido em 2026-10-28, em leitura no PC. Se o comando não bater com o arquivo, o comando manda.
+Mapa lido em 2026-10-28, em leitura no PC. Blender e placas relidos em 2026-12-26. Se o comando não bater com o arquivo, o comando manda.
 
 ## Máquinas
 
@@ -14,7 +14,8 @@ Mapa lido em 2026-10-28, em leitura no PC. Se o comando não bater com o arquivo
 |---|---|---|
 | PC x86 | `ssh paulo@100.122.231.113` | GPU, Blender, NAS, backups, Penpot, containers que já estão no ar |
 | Orange Pi 3B | `ssh orangepi@100.106.88.49` | Gateway do cabo até o PC e o Nginx que manda `/r/` antigo para `go.autoafiliado.app` |
-| Laptop de trabalho | esta máquina | Código, agente, issue. Não é servidor |
+| Lenovo | `ssh ia-lenovo` (conta `ia-agents`) | Render reserva no Blender. Sem ambiente gráfico |
+| Laptop de trabalho | esta máquina | Código, agente, issue e render principal no Blender. Não é servidor |
 
 O Orange Pi (RK3566, ARM64) recebe a internet no Wi-Fi e entrega a sub-rede `10.42.0.0/24` no `eth0` (`ipv4.method = shared`). O cabo entra no `eno1` do PC, com métrica 100, na frente do Wi-Fi do PC (métrica 600). O Pi não renderiza, não roda LLM e não é o lugar de build .NET nem de Penpot.
 
@@ -23,12 +24,28 @@ O Orange Pi (RK3566, ARM64) recebe a internet no Wi-Fi e entrega a sub-rede `10.
 - **CPU:** Intel Core i7-870 (4 núcleos, 8 threads). Tem SSE4.2. Não tem AVX nem AVX2. Binário moderno (Ollama oficial, wheel de Whisper) morre com instrução ilegal. Build local sai com AVX desligado.
 - **RAM:** 7,7 GB. Com o Penpot no ar, a leitura ficou em cerca de 4,8 GB em uso e 2,8 GB disponíveis. ZRAM de 7,7 GB (`zstd`); swap em disco está desligado. `earlyoom` (`Nice=-20`) mata processo antes de travar o kernel. `GRUB_RECORDFAIL_TIMEOUT=2`.
 - **GPU:** NVIDIA GeForce GTX 980 Ti, 6 GB, compute 5.2, driver 580.178.04. Maxwell. Confira com `nvidia-smi`.
-- **Blender:** 4.2.7 LTS em `/usr/local/bin/blender`. Headless: `ssh paulo@100.122.231.113 'blender -b -P script.py'`. MCP no repo `/home/paulo/blender-mcp`. Cycles em CUDA. OptiX não existe nesta placa.
+- **Blender:** 5.3.1 em `/usr/local/bin/blender`, com os arquivos em `/opt/blender-5.3.1`. O 4.2.7 segue em `/opt/blender`. Cycles em CUDA. OptiX não existe nesta placa. Comando e limite de memória na seção Blender.
 - **Penpot:** no ar, com MCP (`penpot-penpot-mcp-1`). O stack ocioso passa de 1,5 GB; o backend sozinho ficou em cerca de 1,1 GB. MCP só no projeto com UI: ensaio-ia e imobiflow-crm. No AfonsoV2 o Penpot entra só se a issue for o WebAdmin (Blazor). Fora isso, não ligue.
 - **SonarQube:** cerca de 1,0 GB, teto 1,5 GB. Antes de Blender ou de LLM, a sugestão é parar o Sonar e o stack do Penpot. Hub de produção e o Postgres de mensageria ficam de pé.
 - **NVENC:** `/usr/bin/ffmpeg`. H.264 e HEVC em `yuv420p` passaram. HEVC em `yuv444p` a placa recusa. AV1 responde `Codec not supported`. Decode `h264_cuvid` passou em H.264 `yuv420p` e falhou em H.264 4:4:4 com `CUDA_ERROR_NOT_SUPPORTED`.
 
 Um serviço pesado por vez. Penpot, render do Blender e LLM local disputam os mesmos 7,7 GB. O `earlyoom` escolhe a vítima. Não ofereça Penpot e Blender na mesma issue.
+
+## Blender
+
+5.3.1 nas três máquinas, testado em 2026-12-26. Uso: só render e exportação em segundo plano, por script Python. Não abra a janela e não use o MCP: o addon não liga o servidor em `-b`. O `/home/paulo/blender-mcp` do PC é uma versão antiga (2.2.4), sem uso.
+
+| Ordem | Máquina | Placa | Binário | Cycles | Benchmark |
+|---|---|---|---|---|---|
+| 1 | Laptop | RTX 5060 Laptop, 8 GB | `~/.local/bin/blender` | OptiX | 1,3 s (3,1 s em CUDA) |
+| 2 | PC x86 | GTX 980 Ti, 6 GB | `/usr/local/bin/blender` | CUDA | 7,6 s |
+| 3 | Lenovo | GTX 1050, 3 GB | `~/.local/bin/blender` | CUDA | 23 s |
+
+O benchmark é a mediana da mesma cena nas três, em 960×540 com 128 amostras.
+
+- **Comando:** `blender -b --factory-startup --python-exit-code 3 -P script.py -- saida.png`. O `--factory-startup` ignora as preferências: o script escolhe `compute_device_type` e liga a placa, senão o Cycles renderiza na CPU.
+- **PC:** divide a RAM com a produção. Rode com teto e com o Blender marcado para morrer primeiro: `systemd-run --user --scope -p MemoryMax=6000M -p MemorySwapMax=0 nice -n 19 choom -n 1000 -- blender ...`. Em SSH não interativo, exporte antes `XDG_RUNTIME_DIR=/run/user/$(id -u)`. Teto de 1200 MB estourou no benchmark; uma cena com 250 mil fios de pelo usou 2,4 GB. Confira o `/health/pronto` do Hub antes e depois.
+- **Lenovo:** em SSH não interativo o `~/.local/bin` não está no PATH. Use o caminho completo.
 
 ## Discos e backup
 
@@ -77,7 +94,7 @@ No plano, no máximo três frases, cada uma com projeto, máquina e o porquê. S
 | Áudio do Afonso | Kokoro em `:8880` se o binário arrancar sem AVX. ElevenLabs segue para o que vai publicado. Não troque no mesmo PR |
 | Tela, funil, landing, estado vazio/erro/loading | Penpot, já no ar. O código e o guia HTML continuam a fonte da verdade |
 | WebAdmin do Afonso | Penpot, só nessa issue. Bot, Telegram, copy e backup ficam de fora |
-| Asset 3D, glTF, render | Blender headless no PC, com Sonar e Penpot parados |
+| Asset 3D, glTF, render | Blender em segundo plano no laptop. No PC, só se o laptop estiver ocupado, com Sonar e Penpot parados |
 | Vídeo curto | `h264_nvenc` ou `hevc_nvenc` em `yuv420p`. Sem `yuv444p` e sem AV1 |
 | Projeto sem UI | Nada de Penpot nem de MCP visual |
 
@@ -93,4 +110,4 @@ Cruzamento de 2026-10-28: o que já existe no código, o que a placa provou, e o
 4. **Kokoro sob demanda**, porque o Afonso já cai no ElevenLabs se o `:8880` falhar. Ainda não há container. O binário tem de arrancar sem AVX. Narração que vai publicada continua no ElevenLabs.
 5. **LLM 3B sob demanda**, só depois de um hello-world na GPU. Não há llama.cpp nem Ollama instalados. O exemplo `llama3.1:8b` do catálogo de credenciais não cabe aqui. Sem endpoint gravado com o processo fora do ar.
 
-Blender fica para issue de asset 3D, com Sonar e Penpot parados. Fora desta lista: modelo residente, vLLM, AV1, Whisper, Piper como substituto do Kokoro, Paper junto com Penpot, e qualquer coisa no Orange Pi que não seja o cabo ou o redirect.
+Blender fica para issue de asset 3D, no laptop primeiro; no PC, com Sonar e Penpot parados. Fora desta lista: modelo residente, vLLM, AV1, Whisper, Piper como substituto do Kokoro, Paper junto com Penpot, e qualquer coisa no Orange Pi que não seja o cabo ou o redirect.
